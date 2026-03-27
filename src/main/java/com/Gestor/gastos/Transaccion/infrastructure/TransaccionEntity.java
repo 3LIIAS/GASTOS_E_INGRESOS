@@ -1,12 +1,13 @@
-package com.Gestor.gastos.Movimiento.infrastructure;
+package com.Gestor.gastos.Transaccion.infrastructure;
 
-import com.Gestor.gastos.Movimiento.domain.Categoria;
+import com.Gestor.gastos.Transaccion.domain.Categoria;
 import jakarta.persistence.*;
+
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "movimientos")
-public class MovimientoEntity {
+@Table(name = "Transacciones")
+public class TransaccionEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -24,9 +25,9 @@ public class MovimientoEntity {
     private Long usuarioId;
 
 
-    public MovimientoEntity() {}
+    public TransaccionEntity() {}
 
-    public MovimientoEntity(Long id, String descripcion, Double importe, Categoria categoria, LocalDate fecha, Long usuarioId) {
+    public TransaccionEntity(Long id, String descripcion, Double importe, Categoria categoria, LocalDate fecha, Long usuarioId) {
         this.id = id;
         this.descripcion = descripcion;
         this.importe = importe;

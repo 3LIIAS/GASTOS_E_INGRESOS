@@ -1,9 +1,9 @@
-package com.Gestor.gastos.Movimiento.application;
+package com.Gestor.gastos.Transaccion.application;
 
-import com.Gestor.gastos.Movimiento.domain.Categoria;
-import com.Gestor.gastos.Movimiento.domain.Movimiento;
-import com.Gestor.gastos.Movimiento.domain.MovimientoRepository;
 import com.Gestor.gastos.Auth.infrastructure.SpringDataUsuarioRepository;
+import com.Gestor.gastos.Transaccion.domain.Categoria;
+import com.Gestor.gastos.Transaccion.domain.Transaccion;
+import com.Gestor.gastos.Transaccion.domain.TransaccionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,11 +12,11 @@ import java.time.LocalDate;
 @Service
 public class TransferenciaUseCase {
 
-    private final MovimientoRepository movimientoRepository;
+    private final TransaccionRepository TransaccionRepository;
     private final SpringDataUsuarioRepository usuarioRepository;
 
-    public TransferenciaUseCase(MovimientoRepository movimientoRepository, SpringDataUsuarioRepository usuarioRepository) {
-        this.movimientoRepository = movimientoRepository;
+    public TransferenciaUseCase(TransaccionRepository TransaccionRepository, SpringDataUsuarioRepository usuarioRepository) {
+        this.TransaccionRepository = TransaccionRepository;
         this.usuarioRepository = usuarioRepository;
     }
 
@@ -29,7 +29,7 @@ public class TransferenciaUseCase {
                 .orElse("Usuario desconocido");
 
 
-        Movimiento gasto = new Movimiento(
+        Transaccion gasto = new Transaccion(
                 null,
                 "Transferencia enviada a: " + nombreReceptor,
                 importe,
@@ -37,10 +37,10 @@ public class TransferenciaUseCase {
                 LocalDate.now(),
                 emisorId
         );
-        movimientoRepository.save(gasto);
+        TransaccionRepository.save(gasto);
 
 
-        Movimiento ingreso = new Movimiento(
+        Transaccion ingreso = new Transaccion(
                 null,
                 "Transferencia recibida de: " + nombreEmisor,
                 importe,
@@ -48,6 +48,6 @@ public class TransferenciaUseCase {
                 LocalDate.now(),
                 receptorId
         );
-        movimientoRepository.save(ingreso);
+        TransaccionRepository.save(ingreso);
     }
 }

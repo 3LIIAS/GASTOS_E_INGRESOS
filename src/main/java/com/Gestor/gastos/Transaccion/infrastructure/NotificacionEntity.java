@@ -1,6 +1,7 @@
-package com.Gestor.gastos.Movimiento.infrastructure;
+package com.Gestor.gastos.Transaccion.infrastructure;
 
 import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
 @Entity

@@ -16,12 +16,10 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 public class SecurityConfig {
 
-
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
-
 
     @Bean
     public PasswordEncoderPort passwordEncoderPort(PasswordEncoder encoder) {
@@ -38,7 +36,6 @@ public class SecurityConfig {
         };
     }
 
-
     @Bean
     public RegistroUseCase registroUseCase(UsuarioRepository repository, PasswordEncoderPort encoderPort) {
         return new RegistroUseCase(repository, encoderPort);
@@ -49,15 +46,14 @@ public class SecurityConfig {
         return new LoginUseCase(repository, encoderPort);
     }
 
-
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-
                         .requestMatchers("/", "/*.html", "/css/**", "/js/**", "/favicon.ico").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/transacciones/**").permitAll() // Nueva ruta añadida
                         .requestMatchers("/api/movimientos/**").permitAll()
                         .requestMatchers("/api/notificaciones/**").permitAll()
                         .anyRequest().authenticated()

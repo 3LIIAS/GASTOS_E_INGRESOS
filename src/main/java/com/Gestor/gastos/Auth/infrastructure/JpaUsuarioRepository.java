@@ -1,8 +1,8 @@
 package com.Gestor.gastos.Auth.infrastructure;
 
+import com.Gestor.gastos.Auth.domain.Role;
 import com.Gestor.gastos.Auth.domain.Usuario;
 import com.Gestor.gastos.Auth.domain.UsuarioRepository;
-import com.Gestor.gastos.Auth.domain.Role;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

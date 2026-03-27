@@ -1,6 +1,7 @@
-package com.Gestor.gastos.Movimiento.infrastructure;
+package com.Gestor.gastos.Transaccion.infrastructure;
 
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @RestController

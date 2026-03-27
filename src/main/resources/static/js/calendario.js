@@ -1,44 +1,41 @@
 document.addEventListener('DOMContentLoaded', function() {
-    // 1. VARIABLES DE ESTADO Y SESIÓN
-    const USUARIO_ID_LOGUEADO = localStorage.getItem('usuarioId');
-    const USUARIO_ROL = localStorage.getItem('usuarioRol');
-    const USUARIO_EMAIL = localStorage.getItem('usuarioEmail');
+    const ID_SESION = localStorage.getItem('usuarioId');
+    const ROL_SESION = localStorage.getItem('usuarioRol');
+    const EMAIL_SESION = localStorage.getItem('usuarioEmail');
 
-    // idUsuarioVisualizado cambia si el SUPERADMIN elige a otro usuario
-    let idUsuarioVisualizado = USUARIO_ID_LOGUEADO;
+    let idConsulta = ID_SESION;
 
-    if (!USUARIO_ID_LOGUEADO) {
+    if (!ID_SESION) {
         window.location.href = '/login.html';
         return;
     }
 
-    // 2. GESTIÓN DE CERRAR SESIÓN
+    const Toast = Swal.mixin({
+        toast: true,
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: 3000,
+        timerProgressBar: true,
+        background: '#1a1a1a',
+        color: '#bb86fc'
+    });
+
     document.getElementById('btn-logout').addEventListener('click', () => {
         localStorage.clear();
         window.location.href = '/login.html';
     });
 
-    // 3. TABLÓN DE NOTIFICACIONES (Lógica siempre visible para usuarios)
-    function cargarNotificaciones() {
-        // El SUPERADMIN no ve el tablón de avisos personales
-        if (USUARIO_ROL === 'SUPERADMIN') return;
-
+    function gestionarAvisos() {
+        if (ROL_SESION === 'SUPERADMIN') return;
         const lista = document.getElementById('lista-notificaciones');
         const seccion = document.getElementById('seccion-notificaciones');
-
-        // El tablón se muestra siempre
         seccion.style.display = 'block';
 
-        fetch(`/api/notificaciones/usuario/${USUARIO_ID_LOGUEADO}`)
-            .then(res => {
-                if (!res.ok) throw new Error("Error en el servidor");
-                return res.json();
-            })
+        fetch(`/api/notificaciones/usuario/${ID_SESION}`)
+            .then(res => res.ok ? res.json() : [])
             .then(data => {
                 lista.innerHTML = '';
-
-                if (data && data.length > 0) {
-                    // Si el administrador hizo cambios reales
+                if (data.length > 0) {
                     data.forEach(n => {
                         const li = document.createElement('li');
                         li.className = 'notificacion-item';
@@ -46,214 +43,208 @@ document.addEventListener('DOMContentLoaded', function() {
                         lista.appendChild(li);
                     });
                 } else {
-                    // Estado por defecto si no hay notificaciones nuevas
-                    const li = document.createElement('li');
-                    li.className = 'notificacion-item';
-                    li.innerHTML = `<span>No hay avisos nuevos. Todo está al día en las últimas 24h.</span>`;
-                    lista.appendChild(li);
+                    lista.innerHTML = '<li class="notificacion-item"><span>No hay avisos nuevos. Todo al día.</span></li>';
                 }
             })
-            .catch(err => {
-                console.error("Tablón offline:", err);
-                lista.innerHTML = '<li class="notificacion-item">Sincronizando avisos con el servidor...</li>';
+            .catch(() => {
+                lista.innerHTML = '<li class="notificacion-item">Sincronizando avisos...</li>';
             });
     }
 
     const btnLimpiar = document.getElementById('btn-limpiar-notif');
     if (btnLimpiar) {
         btnLimpiar.addEventListener('click', () => {
-            fetch(`/api/notificaciones/usuario/${USUARIO_ID_LOGUEADO}/leer`, { method: 'POST' })
-                .then(() => {
-                    cargarNotificaciones(); // Recarga para mostrar el mensaje de "Todo al día"
-                });
+            fetch(`/api/notificaciones/usuario/${ID_SESION}/leer`, { method: 'POST' })
+                .then(() => gestionarAvisos());
         });
     }
 
-    // 4. CARGAR MOVIMIENTOS Y ACTUALIZAR SALDO
-    function cargarMovimientos() {
-        fetch(`/api/movimientos/usuario/${idUsuarioVisualizado}`)
+    function renderizarInterfaz() {
+        fetch(`/api/transacciones/usuario/${idConsulta}`)
             .then(res => res.json())
             .then(data => {
                 calendar.removeAllEvents();
-                let saldoTotal = 0;
+                let balance = 0;
 
-                const eventos = data.map(m => {
-                    const importeNum = parseFloat(m.importe) || 0;
-                    if (m.categoria === 'INGRESO') {
-                        saldoTotal += importeNum;
-                    } else {
-                        saldoTotal -= importeNum;
-                    }
+                const listaEventos = data.map(m => {
+                    const cifra = parseFloat(m.importe) || 0;
+                    balance += (m.categoria === 'INGRESO') ? cifra : -cifra;
 
                     return {
                         id: m.id,
-                        title: `${m.descripcion}: ${importeNum.toFixed(2)}€`,
+                        title: `${m.descripcion}: ${cifra.toFixed(2)}€`,
                         start: m.fecha,
-                        color: m.categoria === 'INGRESO' ? '#15803d' : '#be123c',
+                        color: m.categoria === 'INGRESO' ? '#03dac6' : '#cf6679',
                         extendedProps: m
                     };
                 });
 
-                calendar.addEventSource(eventos);
-                actualizarSaldo(saldoTotal);
+                calendar.addEventSource(listaEventos);
+                refrescarPanelSaldo(balance);
             })
-            .catch(err => console.error("Error cargando movimientos:", err));
+            .catch(err => console.error(err));
     }
 
-    function actualizarSaldo(total) {
-        const el = document.getElementById('saldo-actual');
-        if (el) {
-            el.textContent = total.toFixed(2) + " €";
-            el.className = total > 0 ? 'saldo-positivo' : (total < 0 ? 'saldo-negativo' : 'saldo-cero');
+    function refrescarPanelSaldo(cantidad) {
+        const visual = document.getElementById('saldo-actual');
+        if (visual) {
+            visual.textContent = cantidad.toFixed(2) + " €";
+            visual.className = cantidad > 0 ? 'saldo-positivo' : (cantidad < 0 ? 'saldo-negativo' : 'saldo-cero');
         }
     }
 
-    // 5. INICIALIZAR CALENDARIO (FullCalendar)
-    const calendarEl = document.getElementById('calendar');
-    const calendar = new FullCalendar.Calendar(calendarEl, {
+    const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
         initialView: 'dayGridMonth',
         locale: 'es',
-        headerToolbar: {
-            left: 'prev,next today',
-            center: 'title',
-            right: ''
-        },
-        dateClick: (info) => abrirModalCrear(info.dateStr),
-        eventClick: (info) => abrirModalEditar(info.event)
+        headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
+        dateClick: (info) => controlModalNueva(info.dateStr),
+        eventClick: (info) => controlModalUpdate(info.event)
     });
     calendar.render();
 
-    // 6. GESTIÓN DE MODALES (CREAR / EDITAR / ELIMINAR)
-    const modal = document.getElementById('modal-movimiento');
-    const form = document.getElementById('form-movimiento');
+    const elModal = document.getElementById('modal-movimiento');
+    const elForm = document.getElementById('form-movimiento');
 
-    function abrirModalCrear(fecha) {
-        form.reset();
+    function controlModalNueva(f) {
+        elForm.reset();
         document.getElementById('movimiento-id').value = '';
-        document.getElementById('movimiento-fecha').value = fecha;
-        document.getElementById('fecha-seleccionada-texto').textContent = fecha;
+        document.getElementById('movimiento-fecha').value = f;
+        document.getElementById('fecha-seleccionada-texto').textContent = f;
         document.getElementById('btn-eliminar').style.display = 'none';
-        modal.className = 'modal-visible';
+        elModal.className = 'modal-card';
+        elModal.parentElement.classList.remove('modal-oculto');
     }
 
-    function abrirModalEditar(evento) {
-        const m = evento.extendedProps;
-        document.getElementById('movimiento-id').value = evento.id;
-        document.getElementById('movimiento-descripcion').value = m.descripcion;
-        document.getElementById('movimiento-importe').value = m.importe;
-        document.getElementById('movimiento-categoria').value = m.categoria;
-        document.getElementById('movimiento-fecha').value = m.fecha;
-        document.getElementById('fecha-seleccionada-texto').textContent = m.fecha;
+    function controlModalUpdate(ev) {
+        const d = ev.extendedProps;
+        document.getElementById('movimiento-id').value = ev.id;
+        document.getElementById('movimiento-descripcion').value = d.descripcion;
+        document.getElementById('movimiento-importe').value = d.importe;
+        document.getElementById('movimiento-categoria').value = d.categoria;
+        document.getElementById('movimiento-fecha').value = d.fecha;
+        document.getElementById('fecha-seleccionada-texto').textContent = d.fecha;
         document.getElementById('btn-eliminar').style.display = 'block';
-        modal.className = 'modal-visible';
+        elModal.parentElement.classList.remove('modal-oculto');
     }
 
-    form.addEventListener('submit', (e) => {
+    elForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        const id = document.getElementById('movimiento-id').value;
+        const idTrans = document.getElementById('movimiento-id').value;
+        const fd = new URLSearchParams();
+        fd.append('descripcion', document.getElementById('movimiento-descripcion').value);
+        fd.append('importe', document.getElementById('movimiento-importe').value);
+        fd.append('categoria', document.getElementById('movimiento-categoria').value);
+        fd.append('fecha', document.getElementById('movimiento-fecha').value);
+        fd.append('usuarioId', idConsulta);
 
-        const params = new URLSearchParams();
-        params.append('descripcion', document.getElementById('movimiento-descripcion').value);
-        params.append('importe', document.getElementById('movimiento-importe').value);
-        params.append('categoria', document.getElementById('movimiento-categoria').value);
-        params.append('fecha', document.getElementById('movimiento-fecha').value);
-        params.append('usuarioId', idUsuarioVisualizado);
-        params.append('adminId', USUARIO_ID_LOGUEADO);
-
-        fetch(id ? `/api/movimientos/${id}` : '/api/movimientos', {
-            method: id ? 'PUT' : 'POST',
-            body: params
+        fetch(idTrans ? `/api/transacciones/${idTrans}` : '/api/transacciones', {
+            method: idTrans ? 'PUT' : 'POST',
+            body: fd
         }).then(res => {
             if (res.ok) {
-                modal.className = 'modal-oculto';
-                cargarMovimientos();
+                elModal.parentElement.classList.add('modal-oculto');
+                renderizarInterfaz();
+                Toast.fire({ icon: 'success', title: 'Registro actualizado' });
             } else {
-                alert("Error al guardar los cambios.");
+                Swal.fire({ icon: 'error', title: 'Ups...', text: 'No se pudo guardar.', background: '#1a1a1a', color: '#fff' });
             }
         });
     });
 
-    document.getElementById('btn-cancelar').addEventListener('click', () => {
-        modal.className = 'modal-oculto';
-    });
+    document.getElementById('btn-cancelar').addEventListener('click', () => elModal.parentElement.classList.add('modal-oculto'));
 
     document.getElementById('btn-eliminar').addEventListener('click', () => {
-        const id = document.getElementById('movimiento-id').value;
-        if (!id) return;
-        fetch(`/api/movimientos/${id}?adminId=${USUARIO_ID_LOGUEADO}`, { method: 'DELETE' })
-            .then(res => {
-                if (res.ok) {
-                    modal.className = 'modal-oculto';
-                    cargarMovimientos();
-                }
-            });
+        const idEliminar = document.getElementById('movimiento-id').value;
+        Swal.fire({
+            title: '¿Borrar registro?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#cf6679',
+            confirmButtonText: 'Sí, eliminar',
+            background: '#1a1a1a', color: '#fff'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(`/api/transacciones/${idEliminar}`, { method: 'DELETE' })
+                    .then(res => {
+                        if (res.ok) {
+                            elModal.parentElement.classList.add('modal-oculto');
+                            renderizarInterfaz();
+                            Toast.fire({ icon: 'success', title: 'Eliminado correctamente' });
+                        }
+                    });
+            }
+        });
     });
 
-    // 7. TRANSFERENCIAS (CON NOMBRE DE RECEPTOR)
     document.getElementById('form-transferencia').addEventListener('submit', (e) => {
         e.preventDefault();
-        const selectReceptor = document.getElementById('trans-receptor');
-        const nombreReceptor = selectReceptor.options[selectReceptor.selectedIndex].text;
-        const importe = document.getElementById('trans-importe').value;
+        const combo = document.getElementById('trans-receptor');
+        const valImporte = document.getElementById('trans-importe').value;
 
-        const p = new URLSearchParams();
-        p.append('emisorId', USUARIO_ID_LOGUEADO);
-        p.append('receptorId', selectReceptor.value);
-        p.append('importe', importe);
-        p.append('concepto', USUARIO_EMAIL || "Usuario " + USUARIO_ID_LOGUEADO);
+        Swal.fire({
+            title: '¿Confirmar transferencia?',
+            text: `Enviarás ${valImporte}€ a ${combo.options[combo.selectedIndex].text}`,
+            icon: 'info',
+            showCancelButton: true,
+            confirmButtonColor: '#bb86fc',
+            confirmButtonText: 'Confirmar envío',
+            background: '#1a1a1a', color: '#fff'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const dat = new URLSearchParams();
+                dat.append('emisorId', ID_SESION);
+                dat.append('receptorId', combo.value);
+                dat.append('importe', valImporte);
+                dat.append('concepto', "Transferencia de " + EMAIL_SESION);
 
-        fetch('/api/movimientos/transferencia', { method: 'POST', body: p })
-            .then(res => {
-                if(res.ok) {
-                    alert(`Has enviado ${importe}€ a ${nombreReceptor}`);
-                    location.reload();
-                } else {
-                    alert("Error en la transferencia");
-                }
-            });
+                fetch('/api/transacciones/transferencia', { method: 'POST', body: dat })
+                    .then(res => {
+                        if(res.ok) {
+                            Swal.fire({ icon: 'success', title: '¡Enviado!', background: '#1a1a1a', color: '#fff' });
+                            renderizarInterfaz();
+                            e.target.reset();
+                        } else {
+                            Swal.fire({ icon: 'error', title: 'Error', text: 'Saldo insuficiente.', background: '#1a1a1a', color: '#fff' });
+                        }
+                    });
+            }
+        });
     });
 
-    // 8. SELECTORES Y CARGA INICIAL DE USUARIOS
-    function cargarUsuarios() {
+    function obtenerCuentas() {
         fetch('/api/auth/usuarios')
             .then(res => res.json())
-            .then(usuarios => {
-                const selectTrans = document.getElementById('trans-receptor');
-                const selectAdmin = document.getElementById('selector-usuarios');
-
-                if(selectTrans) selectTrans.innerHTML = '<option value="">Seleccione un usuario...</option>';
-
-                usuarios.forEach(u => {
-                    if (u.id != USUARIO_ID_LOGUEADO) {
-                        // Select de transferencia
-                        if(selectTrans) {
-                            let opt = document.createElement('option');
-                            opt.value = u.id; opt.textContent = u.email;
-                            selectTrans.appendChild(opt);
+            .then(users => {
+                const selTrans = document.getElementById('trans-receptor');
+                const selAdmin = document.getElementById('selector-usuarios');
+                if(selTrans) selTrans.innerHTML = '<option value="">Elegir destinatario...</option>';
+                users.forEach(u => {
+                    if (u.id != ID_SESION) {
+                        if(selTrans) {
+                            let o = document.createElement('option');
+                            o.value = u.id; o.textContent = u.email;
+                            selTrans.appendChild(o);
                         }
-                        // Select de vista SUPERADMIN
-                        if (USUARIO_ROL === 'SUPERADMIN' && selectAdmin) {
-                            let opt = document.createElement('option');
-                            opt.value = u.id; opt.textContent = u.email;
-                            selectAdmin.appendChild(opt);
+                        if (ROL_SESION === 'SUPERADMIN' && selAdmin) {
+                            let o = document.createElement('option');
+                            o.value = u.id; o.textContent = u.email;
+                            selAdmin.appendChild(o);
                         }
                     }
                 });
             });
     }
 
-    // Lógica para cambiar de usuario si es SUPERADMIN
-    if (USUARIO_ROL === 'SUPERADMIN') {
-        const selectorAdmin = document.getElementById('selector-usuarios');
+    if (ROL_SESION === 'SUPERADMIN') {
+        const comboAdmin = document.getElementById('selector-usuarios');
         document.getElementById('panel-superadmin').style.display = 'block';
-        selectorAdmin.addEventListener('change', (e) => {
-            idUsuarioVisualizado = e.target.value || USUARIO_ID_LOGUEADO;
-            cargarMovimientos();
+        comboAdmin.addEventListener('change', (e) => {
+            idConsulta = e.target.value || ID_SESION;
+            renderizarInterfaz();
         });
     }
 
-    // LANZAMIENTO INICIAL
-    cargarMovimientos();
-    cargarUsuarios();
-    cargarNotificaciones();
+    renderizarInterfaz();
+    obtenerCuentas();
+    gestionarAvisos();
 });

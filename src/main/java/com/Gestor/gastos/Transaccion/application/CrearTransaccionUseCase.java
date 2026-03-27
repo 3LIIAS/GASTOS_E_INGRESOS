@@ -1,24 +1,25 @@
-package com.Gestor.gastos.Movimiento.application;
+package com.Gestor.gastos.Transaccion.application;
 
-import com.Gestor.gastos.Movimiento.domain.*;
-import com.Gestor.gastos.Movimiento.infrastructure.NotificacionEntity;
-import com.Gestor.gastos.Movimiento.infrastructure.SpringDataNotificacionRepository;
+import com.Gestor.gastos.Transaccion.domain.*;
+import com.Gestor.gastos.Transaccion.infrastructure.NotificacionEntity;
+import com.Gestor.gastos.Transaccion.infrastructure.SpringDataNotificacionRepository;
 import org.springframework.stereotype.Service;
+
 import java.time.LocalDate;
 
 @Service
-public class CrearMovimientoUseCase {
-    private final MovimientoRepository repository;
+public class CrearTransaccionUseCase {
+    private final TransaccionRepository repository;
     private final SpringDataNotificacionRepository notificacionRepo;
 
-    public CrearMovimientoUseCase(MovimientoRepository repository, SpringDataNotificacionRepository notificacionRepo) {
+    public CrearTransaccionUseCase(TransaccionRepository repository, SpringDataNotificacionRepository notificacionRepo) {
         this.repository = repository;
         this.notificacionRepo = notificacionRepo;
     }
 
     public void ejecutar(String descripcion, Double importe, Categoria categoria, LocalDate fecha, Long usuarioId, Long adminId) {
-        Movimiento movimiento = new Movimiento(null, descripcion, importe, categoria, fecha, usuarioId);
-        repository.save(movimiento);
+        Transaccion Transaccion = new Transaccion(null, descripcion, importe, categoria, fecha, usuarioId);
+        repository.save(Transaccion);
 
         if (adminId != null && !adminId.equals(usuarioId)) {
             notificacionRepo.save(new NotificacionEntity(usuarioId,

@@ -1,8 +1,14 @@
-body {
-    font-family: Arial, Helvetica, sans-serif;
-    background-color: #f0f0f0;
+* {
+    box-sizing: border-box;
     margin: 0;
     padding: 0;
+}
+
+body {
+    background-color: #0f0f0f;
+    background-image: radial-gradient(circle at 50% 50%, #121e2a 0%, #0f0f0f 100%);
+    color: #e0e0e0;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -10,53 +16,95 @@ body {
 }
 
 .caja-formulario {
-    background-color: #ffffff;
-    padding: 30px;
-    border: 1px solid #cccccc;
-    border-radius: 5px;
-    width: 300px;
+    background-color: #1a1a1a;
+    padding: 40px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    width: 100%;
+    max-width: 400px;
+    border: 1px solid #333;
+    text-align: center;
 }
 
-.caja-formulario h2 {
-    text-align: center;
-    margin-top: 0;
+h2 {
+    margin-bottom: 30px;
+    font-size: 24px;
+    color: #03dac6;
+    letter-spacing: 1px;
+    text-transform: uppercase;
 }
 
 .campo {
-    margin-bottom: 15px;
+    margin-bottom: 20px;
+    text-align: left;
 }
 
 .campo label {
     display: block;
-    margin-bottom: 5px;
-    font-weight: bold;
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: #b0b0b0;
 }
 
 .campo input, .campo select {
     width: 100%;
-    padding: 8px;
-    box-sizing: border-box;
-    border: 1px solid #999999;
+    padding: 12px 16px;
+    background-color: #252525;
+    border: 1px solid #444;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 16px;
+    transition: all 0.3s ease;
+}
+
+.campo input:focus, .campo select:focus {
+    outline: none;
+    border-color: #03dac6;
+    box-shadow: 0 0 8px rgba(3, 218, 198, 0.3);
+}
+
+.campo select option {
+    background-color: #1a1a1a;
+    color: #ffffff;
 }
 
 .boton-verde {
     width: 100%;
-    padding: 10px;
-    background-color: green;
-    color: white;
+    padding: 14px;
+    background-color: #03dac6;
+    color: #000000;
     border: none;
-    cursor: pointer;
+    border-radius: 8px;
     font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 10px;
+    text-transform: uppercase;
 }
 
 .boton-verde:hover {
-    background-color: darkgreen;
+    background-color: #01b0a1;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(3, 218, 198, 0.4);
 }
 
 .enlace {
-    display: block;
-    text-align: center;
-    margin-top: 15px;
-    color: green;
+    display: inline-block;
+    margin-top: 20px;
+    color: #03dac6;
     text-decoration: none;
+    font-size: 14px;
+}
+
+.enlace:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+    .caja-formulario {
+        margin: 20px;
+        padding: 30px;
+    }
 }

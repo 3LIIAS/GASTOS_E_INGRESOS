@@ -1,7 +1,7 @@
-package com.Gestor.gastos.Movimiento.infrastructure;
+package com.Gestor.gastos.Transaccion.infrastructure;
 
-import com.Gestor.gastos.Movimiento.domain.Movimiento;
-import com.Gestor.gastos.Movimiento.domain.MovimientoRepository;
+import com.Gestor.gastos.Transaccion.domain.Transaccion;
+import com.Gestor.gastos.Transaccion.domain.TransaccionRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -9,30 +9,30 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Component
-public class JpaMovimientoRepository implements MovimientoRepository {
+public class JpaTransaccionRepository implements TransaccionRepository {
 
-    private final SpringDataMovimientoRepository jpaRepository;
+    private final SpringDataTransaccionRepository jpaRepository;
 
-    public JpaMovimientoRepository(SpringDataMovimientoRepository jpaRepository) {
+    public JpaTransaccionRepository(SpringDataTransaccionRepository jpaRepository) {
         this.jpaRepository = jpaRepository;
     }
 
     @Override
-    public void save(Movimiento movimiento) {
-        MovimientoEntity entity = new MovimientoEntity();
-        entity.setId(movimiento.getId());
-        entity.setDescripcion(movimiento.getDescripcion());
-        entity.setImporte(movimiento.getImporte());
-        entity.setCategoria(movimiento.getCategoria());
-        entity.setFecha(movimiento.getFecha());
-        entity.setUsuarioId(movimiento.getUsuarioId());
+    public void save(Transaccion Transaccion) {
+        TransaccionEntity entity = new TransaccionEntity();
+        entity.setId(Transaccion.getId());
+        entity.setDescripcion(Transaccion.getDescripcion());
+        entity.setImporte(Transaccion.getImporte());
+        entity.setCategoria(Transaccion.getCategoria());
+        entity.setFecha(Transaccion.getFecha());
+        entity.setUsuarioId(Transaccion.getUsuarioId());
         jpaRepository.save(entity);
     }
 
     @Override
-    public List<Movimiento> findByUsuarioId(Long usuarioId) {
+    public List<Transaccion> findByUsuarioId(Long usuarioId) {
         return jpaRepository.findByUsuarioId(usuarioId).stream()
-                .map(entity -> new Movimiento(
+                .map(entity -> new Transaccion(
                         entity.getId(),
                         entity.getDescripcion(),
                         entity.getImporte(),
@@ -48,9 +48,9 @@ public class JpaMovimientoRepository implements MovimientoRepository {
     }
 
     @Override
-    public Optional<Movimiento> findById(Long id) {
+    public Optional<Transaccion> findById(Long id) {
         return jpaRepository.findById(id)
-                .map(entity -> new Movimiento(
+                .map(entity -> new Transaccion(
                         entity.getId(),
                         entity.getDescripcion(),
                         entity.getImporte(),
